@@ -215,8 +215,8 @@ const limit=()=>[4,3,2][S.round];
 function keepOk(ids){return ids.length<=limit()&&fits(ids.filter(i=>!byeTeam(P[i].nfl,S.round)))}
 function autoKeep(t){const all=D.players.map(x=>P[x[0]]).filter(p=>SK(p)&&(playing(S.round).includes(p.nfl)||byeTeam(p.nfl,S.round)));const R=repl(all);let k=[];
  roster(t).filter(usable).sort((a,b)=>(val(b,S.round)-R[b.pos])-(val(a,S.round)-R[a.pos])).forEach(p=>{if(val(p,S.round)-R[p.pos]>0&&keepOk([...k,p.id]))k.push(p.id)});return k}
-function startRound(r){S.round=r;S.ros={};S.stab={};S.rteams=r<2?[...S.seeds]:S.finalists;S.kq=[...S.rteams].reverse();S.step='keep';nextKeeper()}
-function setKeep(t,ids){S.stab[t]=ids.filter(i=>byeTeam(P[i].nfl,S.round));S.ros[t]=ids.filter(i=>!S.stab[t].includes(i))}
+function startRound(r){S.round=r;S.ros={};S.stab={};S.kept={};S.rteams=r<2?[...S.seeds]:S.finalists;S.kq=[...S.rteams].reverse();S.step='keep';nextKeeper()}
+function setKeep(t,ids){S.stab[t]=ids.filter(i=>byeTeam(P[i].nfl,S.round));S.ros[t]=ids.filter(i=>!S.stab[t].includes(i));(S.kept=S.kept||{})[t]=[...S.ros[t]]}
 function nextKeeper(){while(S.kq.length&&!S.ctl.includes(S.kq[0])){const t=S.kq.shift();setKeep(t,autoKeep(t))}
  if(S.kq.length){S.sel=autoKeep(S.kq[0]);return}S.step='draft';S.ptr=0;S.log=[];F='ALL';runCpu()}
 const full=t=>S.ros[t].length>=7;
@@ -274,7 +274,8 @@ draft(){const t=S.rteams[S.ptr],l=pool(),R=repl(l),sug=best(t,l,R);
  const shown=l.filter(p=>F==='ALL'||p.pos===F).sort((a,b)=>(canAdd(t,b)-canAdd(t,a))||proj(b,S.round)-proj(a,S.round)).slice(0,40);
  const blocked=false;
  return `<h2>${RN[S.round]} draft: ${nm(t)} is on the clock</h2><p class="sub">Pick ${S.log.length+1}. Seed order every time, no snake. Only players on NFL teams in this round's games are available.${S.log.length?' Last: '+nm(S.log.at(-1)[0])+' took '+esc(P[S.log.at(-1)[1]].n)+'.':''}</p>
- <div class="actions">${sug?`<button class="go" data-a="pick" data-v="${sug.id}">Take suggestion: ${esc(sug.n)}</button>`:''}<button data-a="one">Auto-pick the rest for ${nm(t)}</button><button data-a="rest">Auto-finish the draft</button><button data-a="undo" ${S.log.some(([x])=>S.ctl.includes(x))?'':'disabled'}>Roll back last pick</button></div>
+ <div class="actions">${sug?`<button class="go" data-a="pick" data-v="${sug.id}">Take suggestion: ${esc(sug.n)}</button>`:''}<button data-a="one">Auto-pick the rest for ${nm(t)}</button><button data-a="rest">Auto-finish the draft</button><button data-a="undo" ${S.log.some(([x])=>S.ctl.includes(x))?'':'disabled'}>Roll back last pick</button><button data-a="tr">${S.noRos?'Show':'Hide'} all rosters</button></div>
+ ${S.noRos?'':allRosters()}
  <div class="cols"><div><div class="chips">${['ALL','QB','RB','WR','TE'].map(x=>`<button class="chip" data-a="f" data-v="${x}" aria-pressed="${F===x}">${x==='ALL'?'All':x}</button>`).join('')}</div><div class="list">${blocked?'<div class="panel nt">No more roster slots for this position.</div>':''}${shown.map(p=>`<button class="row" data-a="pick" data-v="${p.id}" ${canAdd(t,p)?'':'disabled'}>${pline(p)}<span class="nt">${proj(p,S.round).toFixed(1)}</span></button>`).join('')}</div></div>
  <aside>${rosterPanel(t)}<div class="panel"><h3>Draft board</h3><div style="max-height:420px;overflow:auto">${runList()}</div></div></aside></div>`},
 nfl(){const r=S.round;return `<h2>Rosters are set. ${RN[r]} weekend</h2><p class="sub">The NFL results below are locked for this run. If a player's team loses, he scores nothing in later rounds.</p><div class="actions"><button class="go" data-a="sim">Play the fantasy round</button></div><div class="grid">${S.rteams.map(t=>rosterPanel(t,'Proj '+S.ros[t].reduce((s,i)=>s+(playing(r).includes(P[i].nfl)?proj(P[i],r):0),0).toFixed(1))).join('')}</div>${nflPanel(r)}`},
@@ -304,6 +305,12 @@ function champLine(c){const t=T[c],m=t.mgr,n=t.c.t+1;if(QUOTES[m])return esc(QUO
  if(m==='Brian')return `Title number ${n} for ${esc(m)}, right after the last one. Once every seven years? Not anymore. Is this a dynasty?`;
  return `${esc(t.name)} take the crown, and the league will be talking about it all offseason.`}
 let F='ALL';
+/* Every team's keepers, stabled bye players and picks so far, visible all through the draft. */
+function allRosters(){const t0=S.rteams[S.ptr],kept=S.kept||{};
+ return `<h2 style="margin-top:14px">Every roster</h2><p class="sub">Keepers, bye-week stabled players and draft picks for all six teams. The team on the clock is outlined.</p><div class="grid">`+S.rteams.map(t=>{
+  const st=S.stab[t]||[],k=kept[t]||[],line=(i,lab)=>{const p=P[i];return `<div class="pl"><span><span class="pos">${p.pos}</span>${esc(p.n)} <span class="nt">${p.nfl}${oppTxt(p)}</span></span><span class="nt">${lab}</span></div>`};
+  const body=st.map(i=>line(i,'BYE · stabled')).join('')+S.ros[t].map(i=>{const n=S.log.findIndex(([x,y])=>x===t&&y===i);return line(i,n<0?(k.includes(i)?'Keeper':''):'Pick '+(n+1))}).join('')+Array.from({length:Math.max(0,7-S.ros[t].length)},()=>'<div class="pl"><span class="nt">open</span></div>').join('');
+  return `<div class="panel" style="${t===t0?'border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)':''}"><h3><span>${S.seeds.indexOf(t)+1}. ${nm(t)}${t===S.me?' (you)':''}${t===t0?' · on the clock':''}</span><span>${S.ros[t].length}/7</span></h3>${body}</div>`}).join('')+`</div>`}
 function runList(){const n=S.log.length;let h=S.log.map(([x,i],k)=>`<div class="pl"><span><span class="pos">${k+1}</span>${nm(x)}${x===S.me?' (you)':''}: ${esc(P[i].n)}</span></div>`).join('');
  const L=S.rteams.length;let c=n;for(let j=0;j<L;j++){const x=S.rteams[(S.ptr+j)%L];if(full(x))continue;c++;h+=`<div class="pl"><span${j===0?' style="font-weight:700"':''}><span class="pos">${c}</span>${nm(x)}${x===S.me?' (you)':''}${j===0?' (on the clock)':''}</span></div>`}
  return h}
@@ -328,6 +335,7 @@ one:()=>act(()=>{const t=S.rteams[S.ptr];while(!full(t)){const l=pool(),p=best(t
 rest:()=>go(()=>runCpu(true)),
 undo:()=>act(()=>{while(S.log.length){const [t,i]=S.log.pop();S.ros[t]=S.ros[t].filter(x=>x!==i);if(S.ctl.includes(t)){S.ptr=S.rteams.indexOf(t);break}}}),
 f:v=>{F=v;render()},
+tr:()=>act(()=>{S.noRos=!S.noRos}),
 next:()=>go(()=>{S.ch=null;if(S.round===0)startRound(1);else if(S.round===1){S.finalists=byTwo().slice(0,2).sort((a,b)=>S.seeds.indexOf(a)-S.seeds.indexOf(b));startRound(2)}else S.step='final'}),
 copy:()=>{const t=$('textarea');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){}}
 };
