@@ -89,6 +89,8 @@ textarea{width:100%;height:170px;background:var(--card);color:var(--ink);border:
 .ng .l2{color:var(--mut)}
 .sbx{background:var(--soft);border-radius:8px;padding:8px 10px;margin-top:8px;font-weight:700}
 .ngrid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.hscroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px;margin-bottom:10px;-webkit-overflow-scrolling:touch}
+.hscroll>.panel{flex:0 0 232px;margin-bottom:0;scroll-snap-align:start}
 .sbar{display:grid;grid-template-columns:78px 1fr 42px;align-items:center;gap:8px;font-size:13.5px;padding:2px 0}
 .sbar i{display:block;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
 .sbar i b{display:block;height:8px;background:var(--acc);border-radius:4px}
@@ -307,7 +309,7 @@ function champLine(c){const t=T[c],m=t.mgr,n=t.c.t+1;if(QUOTES[m])return esc(QUO
 let F='ALL';
 /* Every team's keepers, stabled bye players and picks so far, visible all through the draft. */
 function allRosters(){const t0=S.rteams[S.ptr],kept=S.kept||{};
- return `<h2 style="margin-top:14px">Every roster</h2><p class="sub">Keepers, bye-week stabled players and draft picks for all six teams. The team on the clock is outlined.</p><div class="grid">`+S.rteams.map(t=>{
+ return `<h2 style="margin-top:14px">Every roster</h2><p class="sub">Keepers, bye-week stabled players and draft picks for all six teams. The team on the clock is outlined. Swipe sideways to see them all.</p><div class="hscroll">`+S.rteams.map(t=>{
   const st=S.stab[t]||[],k=kept[t]||[],line=(i,lab)=>{const p=P[i];return `<div class="pl"><span><span class="pos">${p.pos}</span>${esc(p.n)} <span class="nt">${p.nfl}${oppTxt(p)}</span></span><span class="nt">${lab}</span></div>`};
   const body=st.map(i=>line(i,'BYE · stabled')).join('')+S.ros[t].map(i=>{const n=S.log.findIndex(([x,y])=>x===t&&y===i);return line(i,n<0?(k.includes(i)?'Keeper':''):'Pick '+(n+1))}).join('')+Array.from({length:Math.max(0,7-S.ros[t].length)},()=>'<div class="pl"><span class="nt">open</span></div>').join('');
   return `<div class="panel" style="${t===t0?'border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)':''}"><h3><span>${S.seeds.indexOf(t)+1}. ${nm(t)}${t===S.me?' (you)':''}${t===t0?' · on the clock':''}</span><span>${S.ros[t].length}/7</span></h3>${body}</div>`}).join('')+`</div>`}
