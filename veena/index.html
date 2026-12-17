@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Road to the Veena</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--ink:#14201a;--mut:#5d6a62;--line:#d8ded7;--acc:#1d6b45;--soft:#e2f0e8;--warn:#9a5b00;--bad:#a33a2c;--head:#12281d;--headink:#f2f6f3}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1512;--card:#17201b;--ink:#e6ece8;--mut:#98a79e;--line:#2b382f;--acc:#6fce9d;--soft:#1f3a2c;--warn:#e0a84a;--bad:#e8877a;--head:#0a0f0c;--headink:#e6ece8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:0 14px}
+button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 13px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button.go{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--head);color:var(--headink);padding:16px 0}
+h1{margin:0;font-size:23px}
+header p{margin:4px 0 0;font-size:13px;opacity:.8}
+.bar{display:flex;gap:8px;align-items:center;margin:12px 0}
+.bar .crumb{flex:1;font-size:12.5px;color:var(--mut);font-weight:700}
+.redo{font-size:12.5px;color:var(--mut);font-weight:700}
+h2{font-size:20px;margin:6px 0 2px}
+.sub{color:var(--mut);font-size:13.5px;margin:0 0 12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+footer{color:var(--mut);font-size:12px;margin:28px 0 40px}
+</style>
+<header><div class="wrap"><h1>Road to the Veena</h1><p>One manager. Three weeks to make the dance. Then the real fight.</p></div></header>
+<main class="wrap">
+<div class="bar"><span class="crumb" id="crumb"></span><button id="redo" data-a="redo" hidden></button><button id="reset">Start over</button></div>
+<div id="app"></div>
+<footer>A what-if game, not a forecast. Rosters and injuries as of Dec 17, 2026. NFL playoff teams, seeds and winners come from betting-market odds (intheplayoffs.com Dec 16; FanDuel and DraftKings Super Bowl odds). Game winners are drawn from those odds, so favorites usually but not always win; a redo re-draws them. Simplifications: seeding stops at wins then total points; bye-team players can't be drafted in Round 1; no in-round add/drops. When a run reaches a champion, the game saves three things anonymously: the manager you played, who won, and how many redos you used.</footer>
+</main>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.mc{text-align:left;padding:11px 12px;display:block;width:100%}
+.mc[aria-pressed="true"]{background:var(--soft);border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.mc b{font-size:16px}
+.mc .tn{color:var(--mut);font-size:12.5px}
+.mc .nt2{display:block;color:var(--mut);font-size:12px;margin-top:6px;line-height:1.35}
+.mc .tag{color:var(--bad);font-weight:700}
+.hero{background:var(--head);color:var(--headink);border-radius:12px;padding:16px;margin-bottom:14px}
+.hero h2{font-size:26px;margin:0}
+.hero p{margin:4px 0 0;opacity:.85}
+.stiv{text-align:center;padding:40px 12px}
+.stiv h2{font-size:34px;color:var(--bad)}
+.big{font-size:26px;font-weight:800;margin:4px 0}
+.win{color:var(--acc)}.lose{color:var(--bad)}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center}
+.vs .sc{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.slot{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;margin-bottom:6px}
+.slot b{font-size:12.5px;color:var(--mut)}
+.slot select{width:100%;padding:7px 8px}
+.proj{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+</style>
+<style>
+.game{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.chip{border-radius:20px;padding:5px 12px;font-size:13.5px}
+.chip[aria-pressed="true"],.row[aria-pressed="true"]{background:var(--soft);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.list{display:flex;flex-direction:column;gap:5px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:7px 11px}
+.pos{display:inline-block;width:27px;font-size:11px;font-weight:700;color:var(--mut)}
+.nt{color:var(--mut);font-size:12px}
+.warn{color:var(--warn);font-size:11.5px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.panel h3{margin:0 0 6px;font-size:14.5px;display:flex;justify-content:space-between;gap:8px}
+.panel div.pl{display:flex;justify-content:space-between;gap:6px;font-size:13.5px;padding:2px 0}
+.panel .pos{width:36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13.5px}
+td,th{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line)}
+td.l,th.l{text-align:left}
+tr.cut td{border-top:2px dashed var(--acc)}
+table.st td:first-child,table.st th:first-child{width:56px;text-align:center}
+tr.me td{background:var(--soft);font-weight:700}
+textarea{width:100%;height:170px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:13px/1.4 ui-monospace,monospace}
+.nfl{border:2px solid var(--acc);border-radius:12px;padding:10px 12px;margin:0 0 14px;background:var(--card)}
+.nfl h3{margin:0 0 2px;font-size:16px}
+.nfl .rd{margin:8px 0 2px;font-size:12px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+.ng{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.ng:last-child{border-bottom:0}
+.ng .w{font-weight:800;color:var(--acc)}
+.ng .l2{color:var(--mut)}
+.sbx{background:var(--soft);border-radius:8px;padding:8px 10px;margin-top:8px;font-weight:700}
+.ngrid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.sbar{display:grid;grid-template-columns:78px 1fr 42px;align-items:center;gap:8px;font-size:13.5px;padding:2px 0}
+.sbar i{display:block;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+.sbar i b{display:block;height:8px;background:var(--acc);border-radius:4px}
+@media (max-width:640px){.cols{grid-template-columns:1fr}.cols>aside{order:-1}.ngrid{grid-template-columns:1fr}}
+</style>
+<script>
+const D={"teams":[{"id":1,"mgr":"Russ","name":"JSNtertainment 720","w":9,"l":5,"pf":1489.26,"mu":111.2,"c":{"w":148,"l":123,"s":15,"t":1,"last":2019,"po":9,"sec":1,"pres":"1 title \u00b7 1 runner-up \u00b7 9 playoff trips"}},{"id":2,"mgr":"John","name":"Brock Steady","w":7,"l":7,"pf":1343.16,"mu":95.4,"c":{"w":152,"l":119,"s":15,"t":1,"last":2014,"po":11,"sec":3,"pres":"1 title \u00b7 3 runner-ups \u00b7 11 playoff trips"}},{"id":3,"mgr":"Dave","name":"David.","w":7,"l":7,"pf":1349.42,"mu":95.9,"c":{"w":136,"l":135,"s":15,"t":2,"last":2022,"po":7,"sec":2,"pres":"2 titles \u00b7 2 runner-ups \u00b7 7 playoff trips"}},{"id":4,"mgr":"Jesse","name":"Furious George","w":7,"l":7,"pf":1472.58,"mu":108.4,"c":{"w":135,"l":136,"s":15,"t":2,"last":2021,"po":9,"sec":2,"pres":"2 titles \u00b7 2 runner-ups \u00b7 9 playoff trips"}},{"id":5,"mgr":"Keeves","name":"The Whisperer","w":12,"l":2,"pf":1550.98,"mu":105.2,"c":{"w":149,"l":122,"s":15,"t":0,"last":null,"po":9,"sec":1,"pres":"0 titles \u00b7 1 runner-up \u00b7 9 playoff trips"}},{"id":7,"mgr":"Brian","name":"Nacuna Matata","w":6,"l":8,"pf":1371.12,"mu":97.9,"c":{"w":119,"l":152,"s":15,"t":3,"last":2025,"po":5,"sec":0,"pres":"3 titles \u00b7 0 runner-ups \u00b7 5 playoff trips"}},{"id":9,"mgr":"Eric","name":"Love Hurts","w":5,"l":9,"pf":1180.06,"mu":86.9,"c":{"w":142,"l":129,"s":15,"t":0,"last":null,"po":8,"sec":1,"pres":"0 titles \u00b7 1 runner-up \u00b7 8 playoff trips"}},{"id":10,"mgr":"Perk","name":"In Josh We Trust","w":8,"l":6,"pf":1286.76,"mu":90.4,"c":{"w":129,"l":142,"s":15,"t":0,"last":null,"po":6,"sec":2,"pres":"0 titles \u00b7 2 runner-ups \u00b7 6 playoff trips"}},{"id":11,"mgr":"Evan","name":"Lamb chops n MayeB","w":6,"l":8,"pf":1489.8,"mu":109.1,"c":{"w":99,"l":104,"s":11,"t":0,"last":null,"po":5,"sec":1,"pres":"0 titles \u00b7 1 runner-up \u00b7 5 playoff trips"}},{"id":12,"mgr":"Tom","name":"Naberhood Cookout","w":8,"l":6,"pf":1471.1,"mu":102.7,"c":{"w":103,"l":100,"s":11,"t":1,"last":2015,"po":5,"sec":0,"pres":"1 title \u00b7 0 runner-ups \u00b7 5 playoff trips"}},{"id":13,"mgr":"Stiv","name":"Saquon Deez Nutz After Dart","w":1,"l":13,"pf":1110.94,"mu":76.0,"c":{"w":56,"l":79,"s":7,"t":0,"last":null,"po":3,"sec":0,"pres":"0 titles \u00b7 0 runner-ups \u00b7 3 playoff trips"}},{"id":14,"mgr":"Tony","name":"X Gon' Gibbs It To Ya","w":8,"l":6,"pf":1430.08,"mu":102.8,"c":{"w":72,"l":63,"s":7,"t":2,"last":2024,"po":3,"sec":0,"pres":"2 titles \u00b7 0 runner-ups \u00b7 3 playoff trips"}}],"shift":-21.43,"sched":{"15":[[10,1],[13,7],[14,2],[11,5],[12,4],[3,9]],"16":[[1,7],[2,10],[5,13],[4,14],[9,11],[3,12]],"17":[[2,1],[7,5],[10,4],[13,9],[14,3],[11,12]]},"players":[[4685278,"Luther Burden III","WR","CHI",1,12.1,12.1,11.1,[1,1,1],1,""],[4361307,"Trey McBride","TE","ARI",1,14.45,14.45,13.27,[1,1,1],1,""],[4374302,"Amon-Ra St. Brown","WR","DET",1,18.03,18.03,16.02,[1,1,1],1,""],[4430878,"Jaxon Smith-Njigba","WR","SEA",1,22.75,22.75,20.38,[1,1,1],1,""],[4432710,"TreVeyon Henderson","RB","NE",1,5.2,5.2,5.2,[0.8,0.85,0.85],0.1,"Listed on IR slot, eligible to return"],[3046779,"Jared Goff","QB","DET",1,20.82,20.82,17.91,[1,1,1],1,""],[4575131,"Jacory Croskey-Merritt","RB","WSH",1,12.72,12.72,12.81,[1,1,1],1,""],[4385690,"Dalton Kincaid","TE","BUF",1,8.28,8.28,7.29,[1,1,1],1,""],[4360569,"Jordan Mason","RB","MIN",1,9.78,9.78,9.14,[1,1,1],1,""],[4912274,"Sione Vaki","RB","DET",1,3.32,3.32,2.76,[1,1,1],0.85,"Questionable"],[5081432,"Antonio Williams","WR","WSH",1,7.12,7.12,7.12,[1,1,1],0.85,"Questionable"],[2971573,"Ka'imi Fairbairn","K","HOU",1,6.33,6.33,5.72,[1,1,1],1,""],[4429084,"Anthony Richardson Sr.","QB","IND",1,14.98,14.98,17.44,[1,1,1],1,""],[4430807,"Bijan Robinson","RB","ATL",1,21.97,21.97,19.73,[1,1,1],1,""],[-16027,"Buccaneers D/ST","D/ST","TB",1,7.32,7.32,7.11,[1,1,1],1,""],[4600981,"Pat Bryant","WR","DEN",1,11.35,11.35,10.52,[1,1,1],1,""],[4685382,"Omarion Hampton","RB","LAC",2,11.95,11.95,11.18,[1,1,1],1,""],[4430737,"Kyren Williams","RB","LAR",2,12.92,12.92,12.91,[1,1,1],0.85,"Questionable"],[4426502,"Drake London","WR","ATL",2,15.13,15.13,13.67,[1,1,1],1,""],[4432665,"Brock Bowers","TE","LV",2,15.28,15.28,13.14,[1,1,1],0.85,"Questionable"],[4685512,"Jadarian Price","RB","SEA",2,5.2,5.2,5.2,[0.2,0.3,0.35],0.1,"On IR"],[3915416,"DJ Moore","WR","BUF",2,12.48,12.48,11.74,[1,1,1],1,""],[2577417,"Dak Prescott","QB","DAL",2,22.98,22.98,19.79,[1,1,1],1,""],[4871023,"Carnell Tate","WR","TEN",2,15.53,15.53,14.77,[1,1,1],1,""],[4426385,"Zach Charbonnet","RB","SEA",2,17.42,17.42,18.06,[1,1,1],1,""],[4429205,"Jordan Addison","WR","MIN",2,8.05,8.05,7.72,[1,1,1],1,""],[4870653,"KC Concepcion","WR","CLE",2,10.85,10.85,10.28,[1,1,1],1,""],[-16025,"49ers D/ST","D/ST","SF",2,7.85,7.85,7.72,[1,1,1],1,""],[14880,"Kirk Cousins","QB","MIN",2,17.73,17.73,16.07,[1,1,1],1,""],[4361529,"Isiah Pacheco","RB","DET",2,5.38,5.38,3.54,[1,1,1],1,""],[4429086,"Michael Mayer","TE","LV",2,6.68,6.68,5.64,[1,1,1],1,""],[4432620,"Parker Washington","WR","JAX",3,15.52,15.52,14.06,[0.9,0.95,0.95],0.85,"Shoulder, could return Week 15"],[4262921,"Justin Jefferson","WR","MIN",3,17.55,17.55,17.08,[1,1,1],1,""],[4242335,"Jonathan Taylor","RB","IND",3,18.25,18.25,18.18,[1,1,1],1,""],[16737,"Mike Evans","WR","SF",3,13.5,13.5,12.9,[1,1,1],0.85,"Questionable"],[4696044,"Kaelon Black","RB","SF",3,6.38,6.38,5.99,[1,1,1],1,""],[4361741,"Brock Purdy","QB","SF",3,26.4,26.4,24.7,[1,1,1],1,""],[4686468,"Seth McGowan","RB","IND",3,4.13,4.13,3.92,[1,1,1],0.85,"Questionable"],[-16016,"Vikings D/ST","D/ST","MIN",3,7.43,7.43,6.27,[1,1,1],1,""],[4429059,"Woody Marks","RB","HOU",3,10.08,10.08,8.99,[1,1,1],1,""],[4360635,"Chig Okonkwo","TE","WSH",3,7.12,7.12,7.16,[1,1,1],1,""],[4360516,"Tyrone Tracy Jr.","RB","NYG",3,6.18,6.18,5.99,[1,1,1],1,""],[4699354,"Harrison Wallace III","WR","ARI",3,7.75,7.75,7.58,[1,1,1],1,""],[4883647,"Elic Ayomanor","WR","TEN",3,6.95,6.95,6.62,[1,1,1],1,""],[15683,"Justin Tucker","K","KC",3,5.42,5.42,5.06,[1,1,1],1,""],[3116164,"Mike Gesicki","TE","CIN",3,7.13,7.13,6.42,[1,1,1],1,""],[4426354,"George Pickens","WR","DAL",4,14.58,14.58,12.99,[1,1,1],1,""],[4723086,"Colston Loveland","TE","CHI",4,5.87,5.87,5.87,[1,1,1],0,"Out this week"],[4567048,"Kenneth Walker III","RB","KC",4,24.47,24.47,22.73,[1,1,1],1,""],[4612826,"Ladd McConkey","WR","LAC",4,11.57,11.57,11.03,[1,1,1],1,""],[3915511,"Joe Burrow","QB","CIN",4,25.15,25.15,23.52,[1,1,1],1,""],[4568490,"RJ Harvey","RB","DEN",4,11.35,11.35,10.68,[1,1,1],1,""],[4882093,"Bhayshul Tuten","RB","JAX",4,17.42,17.42,15.71,[1,1,1],1,""],[4832955,"Emmett Johnson","RB","KC",4,8.5,8.5,6.85,[1,1,1],1,""],[4567104,"Will Reichard","K","MIN",4,5.8,5.8,5.45,[1,1,1],1,""],[4702555,"Jonah Coleman","RB","DEN",4,17.43,17.43,17.47,[1,1,1],1,""],[-16007,"Broncos D/ST","D/ST","DEN",4,7.17,7.17,6.73,[1,1,1],1,""],[15818,"Keenan Allen","WR","SF",4,7.9,7.9,7.05,[1,1,1],1,""],[4242557,"Colby Parkinson","TE","LAR",4,5.35,5.35,5.97,[1,1,1],1,""],[4036133,"T.J. Hockenson","TE","MIN",4,10.5,10.5,9.75,[1,1,1],0.85,"Questionable"],[4431459,"Tyler Warren","TE","IND",5,8.52,8.52,8.36,[1,1,1],1,""],[4258173,"Nico Collins","WR","HOU",5,13.6,13.6,11.7,[1,1,1],1,""],[3043078,"Derrick Henry","RB","BAL",5,16.42,16.42,14.31,[1,1,1],1,""],[3916387,"Lamar Jackson","QB","BAL",5,15.8,15.8,15.8,[0.4,0.4,0.4],0.05,"On IR"],[4685472,"Tetairoa McMillan","WR","CAR",5,14.4,14.4,13.3,[1,1,1],1,""],[4567750,"Emeka Egbuka","WR","TB",5,10.68,10.68,10.34,[1,1,1],1,""],[4429096,"Blake Corum","RB","LAR",5,15.37,15.37,16.83,[1,1,1],1,""],[4360761,"Michael Wilson","WR","ARI",5,10.6,10.6,10.6,[0.4,0.4,0.4],0.05,"On IR"],[4241416,"Chuba Hubbard","RB","CAR",5,23.67,23.67,22.08,[1,1,1],1,""],[4038441,"Justice Hill","RB","BAL",5,8.52,8.52,7.61,[1,1,1],1,""],[4689936,"Jake Bates","K","DET",5,5.32,5.32,4.81,[1,1,1],1,""],[4373678,"Khalil Shakir","WR","BUF",5,10.97,10.97,10.18,[1,1,1],1,""],[4576297,"AJ Barner","TE","SEA",5,7.35,7.35,7.22,[1,1,1],1,""],[-16005,"Browns D/ST","D/ST","CLE",5,6.58,6.58,6.64,[1,1,1],1,""],[3139477,"Patrick Mahomes","QB","KC",5,21.42,21.42,19.81,[1,1,1],0.85,"Questionable"],[5220680,"Ted Hurst III","WR","TB",5,8.17,8.17,8.03,[1,1,1],1,""],[4426515,"Puka Nacua","WR","LAR",7,19.8,19.8,19.8,[0.12,0.18,0.25],0.1,"IR, knee surgery: unlikely back"],[4696981,"Cam Skattebo","RB","NYG",7,11.73,11.73,10.57,[1,1,1],1,""],[4428331,"Rashee Rice","WR","KC",7,9.18,9.18,8.44,[1,1,1],1,""],[5083076,"Harold Fannin Jr.","TE","CLE",7,10.97,10.97,10.13,[1,1,1],0.85,"Questionable"],[4890973,"Ashton Jeanty","RB","LV",7,16.27,16.27,14.73,[1,1,1],1,""],[4432708,"Marvin Harrison Jr.","WR","HOU",7,8.45,8.45,7.88,[1,1,1],1,""],[4426388,"Jameson Williams","WR","DET",7,13.42,13.42,11.81,[1,1,1],1,""],[4569173,"Rhamondre Stevenson","RB","NE",7,15.38,15.38,13.49,[1,1,1],1,""],[4569987,"Jaylen Warren","RB","PIT",7,16.17,16.17,15.23,[1,1,1],1,""],[4241985,"J.K. Dobbins","RB","JAX",7,6.52,6.52,5.61,[1,1,1],1,""],[4701936,"Matthew Golden","WR","GB",7,17.45,17.45,16.43,[1,1,1],1,""],[4685720,"Bryce Young","QB","CAR",7,20.0,20.0,18.5,[1,1,1],1,""],[4360234,"Evan McPherson","K","CIN",7,5.2,5.2,4.8,[1,1,1],1,""],[4569559,"Devaughn Vele","WR","NO",7,8.72,8.72,7.46,[1,1,1],1,""],[-16013,"Raiders D/ST","D/ST","LV",7,6.17,6.17,5.48,[1,1,1],1,""],[4241478,"DeVonta Smith","WR","PHI",9,15.27,15.27,13.28,[1,1,1],1,""],[4870808,"Jeremiyah Love","RB","ARI",9,11.28,11.28,10.64,[0.4,0.4,0.4],0.05,"On IR"],[4047365,"Josh Jacobs","RB","GB",9,16.43,16.43,16.27,[1,1,1],0.85,"Questionable"],[4373626,"Tyler Allgeier","RB","ARI",9,9.88,9.88,9.54,[1,1,1],1,""],[3121023,"Dallas Goedert","TE","PHI",9,7.23,7.23,6.17,[1,1,1],0.85,"Questionable"],[4869645,"Caleb Douglas","WR","MIA",9,10.6,10.6,9.85,[1,1,1],0.85,"Questionable"],[4597500,"Adonai Mitchell","WR","NYJ",9,9.42,9.42,9.11,[1,1,1],1,""],[4686422,"Xavier Hutchinson","WR","HOU",9,8.75,8.75,7.72,[1,1,1],1,""],[4248528,"Christian Watson","WR","GB",9,16.73,16.73,15.37,[1,1,1],1,""],[-16023,"Steelers D/ST","D/ST","PIT",9,7.0,7.0,6.3,[1,1,1],1,""],[4243331,"Cade Otton","TE","TB",9,7.37,7.37,7.43,[1,1,1],1,""],[4569682,"Audric Estime","RB","NO",9,6.78,6.78,5.84,[1,1,1],1,""],[4685247,"Braelon Allen","RB","NYJ",9,11.05,11.05,10.73,[1,1,1],1,""],[4432577,"C.J. Stroud","QB","HOU",9,22.32,22.32,18.81,[1,1,1],1,""],[3124679,"Jason Sanders","K","NYJ",9,6.87,6.87,6.73,[1,1,1],1,""],[4431299,"Rome Odunze","WR","CHI",10,12.52,12.52,11.66,[1,1,1],1,""],[4038815,"Rico Dowdle","RB","PIT",10,7.6,7.6,7.2,[1,1,1],1,""],[3918298,"Josh Allen","QB","BUF",10,25.87,25.87,23.68,[1,1,1],1,""],[4569618,"Garrett Wilson","WR","NYJ",10,12.03,12.03,11.52,[1,1,1],1,""],[4239993,"Tee Higgins","WR","CIN",10,15.23,15.23,13.77,[1,1,1],1,""],[4047650,"DK Metcalf","WR","PIT",10,10.8,10.8,10.3,[1,1,1],1,""],[4596448,"Bucky Irving","RB","TB",10,17.68,17.68,17.68,[1,1,1],0.85,"Questionable"],[4426348,"Jayden Daniels","QB","WSH",10,19.3,19.3,19.1,[1,1,1],1,""],[4678008,"Jonathon Brooks","RB","CAR",10,6.22,6.22,5.71,[1,1,1],1,""],[3042519,"Aaron Jones Sr.","RB","MIN",10,11.48,11.48,10.39,[1,1,1],1,""],[4711533,"Ollie Gordon II","RB","MIA",10,13.12,13.12,12.86,[1,1,1],0.85,"Questionable"],[4430539,"Brenton Strange","TE","JAX",10,6.77,6.77,5.93,[1,1,1],1,""],[-16026,"Seahawks D/ST","D/ST","SEA",10,6.9,6.9,7.05,[1,1,1],1,""],[2473037,"Jason Myers","K","SEA",10,4.72,4.72,4.51,[1,1,1],1,""],[4682745,"Jaylen Wright","RB","MIA",10,3.58,3.58,3.74,[1,1,1],1,""],[4685702,"Quinshon Judkins","RB","CLE",11,13.53,13.53,13.37,[1,1,1],0.85,"Questionable"],[4361370,"Chris Olave","WR","NO",11,15.22,15.22,13.56,[1,1,1],1,""],[4362238,"Chase Brown","RB","CIN",11,13.83,13.83,13.37,[1,1,1],1,""],[4431452,"Drake Maye","QB","NE",11,18.2,18.2,18.2,[0.65,0.85,0.9],0,"Broken fibula, targeting Wk 18 / wild card"],[4431611,"Caleb Williams","QB","CHI",11,20.73,20.73,18.77,[1,1,1],1,""],[3117251,"Christian McCaffrey","RB","SF",11,22.65,22.65,20.98,[1,1,1],1,""],[4241389,"CeeDee Lamb","WR","DAL",11,21.13,21.13,18.92,[1,1,1],1,""],[4688813,"Josh Downs","WR","KC",11,8.9,8.9,8.45,[1,1,1],1,""],[3916433,"Jakobi Meyers","WR","JAX",11,10.5,10.5,9.45,[1,1,1],1,""],[4361050,"Isaiah Likely","TE","NYG",11,13.83,13.83,11.97,[1,1,1],1,""],[-16030,"Jaguars D/ST","D/ST","JAX",11,6.12,6.12,5.71,[1,1,1],1,""],[4686361,"Cam Little","K","JAX",11,6.13,6.13,5.62,[1,1,1],1,""],[4688380,"Cam Ward","QB","TEN",11,19.97,19.97,19.03,[1,1,1],1,""],[4429939,"Jawhar Jordan","RB","HOU",11,9.38,9.38,7.94,[1,1,1],1,""],[4710855,"Konata Mumpfield","WR","LAR",11,6.45,6.45,7.62,[1,1,1],0.85,"Questionable"],[4427366,"Breece Hall","RB","NYJ",11,13.03,13.03,12.72,[1,1,1],1,""],[4379399,"James Cook III","RB","BUF",12,20.43,20.43,18.77,[1,1,1],1,""],[4361579,"Javonte Williams","RB","DAL",12,18.85,18.85,16.48,[1,1,1],1,""],[4047646,"A.J. Brown","WR","NE",12,4.6,4.6,4.6,[0.45,0.65,0.75],0.1,"On IR"],[4595348,"Malik Nabers","WR","NYG",12,13.85,13.85,12.48,[1,1,1],1,""],[4360310,"Trevor Lawrence","QB","JAX",12,20.47,20.47,18.43,[1,1,1],0.85,"Questionable"],[15847,"Travis Kelce","TE","KC",12,11.98,11.98,10.74,[1,1,1],1,""],[3916148,"Tony Pollard","RB","TEN",12,18.67,18.67,18.58,[1,1,1],0.85,"Questionable"],[3126486,"Deebo Samuel Sr.","WR","SF",12,14.03,14.03,13.17,[1,1,1],0.85,"Questionable"],[4880281,"Jordyn Tyson","WR","NO",12,7.88,7.88,7.19,[1,1,1],1,""],[4428850,"Dontayvion Wicks","WR","PHI",12,7.3,7.3,7.3,[0.4,0.4,0.4],0.05,"On IR"],[5081397,"Dylan Sampson","RB","CLE",12,8.35,8.35,7.78,[1,1,1],1,""],[4427095,"DeMario Douglas","WR","NE",12,8.3,8.3,7.05,[1,1,1],1,""],[-16021,"Eagles D/ST","D/ST","PHI",12,5.78,5.78,5.74,[1,1,1],1,""],[4429615,"Zay Flowers","WR","BAL",12,14.47,14.47,12.73,[1,1,1],0.85,"Questionable"],[4723820,"Omar Cooper Jr.","WR","NYJ",12,8.42,8.42,7.81,[1,1,1],1,""],[4249087,"Matt Gay","K","LV",12,5.67,5.67,5.18,[1,1,1],1,""],[4259545,"D'Andre Swift","RB","CHI",13,16.28,16.28,14.54,[0.85,0.9,0.95],1,"Knee, missed Week 14"],[16800,"Davante Adams","WR","LAR",13,10.6,10.6,10.6,[0.8,0.85,0.9],0.1,"Coming back from IR"],[3929630,"Saquon Barkley","RB","PHI",13,10.87,10.87,9.38,[1,1,1],1,""],[4608686,"Kyle Monangai","RB","CHI",13,12.22,12.22,10.66,[1,1,1],1,""],[4697815,"Rachaad White","RB","WSH",13,4.9,4.9,4.05,[1,1,1],0.85,"Questionable"],[4682648,"Malachi Fields","WR","NYG",13,8.33,8.33,7.72,[1,1,1],1,""],[4887558,"Emanuel Wilson","RB","SEA",13,8.88,8.88,8.04,[1,1,1],1,""],[4430027,"Sam LaPorta","TE","DET",13,9.48,9.48,8.59,[1,1,1],1,""],[4428718,"Tre Tucker","WR","LV",13,9.2,9.2,7.7,[1,1,1],1,""],[3917232,"Tyler Bass","K","BUF",13,5.68,5.68,5.19,[1,1,1],1,""],[4433970,"J.J. McCarthy","QB","NYG",13,16.65,16.65,15.38,[1,1,1],1,""],[-16024,"Chargers D/ST","D/ST","LAC",13,5.8,5.8,5.35,[1,1,1],1,""],[4431492,"Roman Wilson","WR","PIT",13,4.18,4.18,2.94,[1,1,1],1,""],[4431268,"Chimere Dike","WR","TEN",13,3.6,3.6,3.6,[0.4,0.4,0.4],0.05,"On IR"],[4870795,"Makai Lemon","WR","PHI",13,6.88,6.88,6.04,[1,1,1],1,""],[4832800,"Denzel Boston","WR","CLE",13,10.07,10.07,9.73,[1,1,1],0.85,"Questionable"],[4429795,"Jahmyr Gibbs","RB","DET",14,28.55,28.55,24.23,[0.9,0.95,0.95],0.85,"Ankle"],[4239996,"Travis Etienne Jr.","RB","NO",14,13.13,13.13,12.32,[1,1,1],1,""],[4362628,"Ja'Marr Chase","WR","CIN",14,19.2,19.2,18.5,[1,1,1],1,""],[4710714,"De'Zhaun Stribling","WR","SF",14,0.0,0.0,0.0,[0.4,0.4,0.4],0.05,"On IR"],[4372016,"Jaylen Waddle","WR","DEN",14,8.53,8.53,8.07,[1,1,1],1,""],[3040151,"George Kittle","TE","SF",14,13.78,13.78,12.84,[1,1,1],1,""],[2976212,"Stefon Diggs","WR","WSH",14,10.43,10.43,9.67,[1,1,1],1,""],[4686658,"Mike Washington Jr.","RB","LV",14,5.7,5.7,5.4,[1,1,1],1,""],[3116389,"Samaje Perine","RB","CIN",14,8.25,8.25,8.18,[1,1,1],1,""],[-16003,"Bears D/ST","D/ST","CHI",14,7.08,7.08,6.49,[1,1,1],1,""],[4036378,"Jordan Love","QB","GB",14,22.18,22.18,21.24,[1,1,1],1,""],[-16009,"Packers D/ST","D/ST","GB",14,6.92,6.92,6.51,[1,1,1],1,""],[4571557,"Spencer Shrader","K","IND",14,6.08,6.08,5.89,[1,1,1],1,""],[4601080,"Raheim Sanders","RB","CLE",14,3.3,3.3,2.25,[1,1,1],1,""],[4361411,"Pat Freiermuth","TE","PIT",14,8.18,8.18,7.19,[1,1,1],1,""],[4695883,"Jalen Coker","WR","CAR",0,11.78,11.78,11.19,[1,1,1],1,""],[4426338,"Bo Nix","QB","DEN",0,18.27,18.27,18.58,[1,1,1],1,""],[3128429,"Courtland Sutton","WR","DEN",0,6.52,6.52,6.76,[1,1,1],1,""],[4683062,"Xavier Worthy","WR","KC",0,5.63,5.63,5.07,[1,1,1],1,""],[3912547,"Sam Darnold","QB","SEA",0,16.28,16.28,15.69,[1,1,1],1,""],[4432773,"Brian Thomas Jr.","WR","JAX",0,4.52,4.52,4.26,[1,1,1],1,""],[4035687,"Michael Pittman Jr.","WR","PIT",0,3.65,3.65,3.33,[1,1,1],1,""],[4432762,"Shedeur Sanders","QB","CLE",0,15.02,15.02,15.71,[1,1,1],1,""],[4685261,"Germie Bernard","WR","PIT",0,6.55,6.55,6.08,[1,1,1],1,""],[4879194,"Josh Cameron","WR","JAX",0,5.7,5.7,5.05,[1,1,1],1,""],[4685415,"Travis Hunter","WR","JAX",0,2.58,2.58,2.44,[1,1,1],1,""],[2576925,"Darren Waller","TE","CAR",0,7.42,7.42,6.61,[1,1,1],0.85,"Questionable"],[4032473,"Rashid Shaheed","WR","SEA",0,5.3,5.3,5.35,[1,1,1],0.85,"Questionable"],[2977187,"Cooper Kupp","WR","SEA",0,6.15,6.15,5.58,[1,1,1],1,""],[4241463,"Jerry Jeudy","WR","CLE",0,5.28,5.28,4.79,[1,1,1],1,""],[4635008,"Keon Coleman","WR","BUF",0,5.4,5.4,4.65,[1,1,1],1,""],[2576336,"Ameer Abdullah","RB","JAX",0,1.02,1.02,1.02,[1,1,1],1,""],[4372780,"Tommy Tremble","TE","CAR",0,6.72,6.72,6.01,[1,1,1],1,""],[2973405,"Kalif Raymond","WR","CHI",0,6.98,6.98,6.74,[1,1,1],1,""],[4430802,"Darnell Washington","TE","PIT",0,5.17,5.17,4.53,[1,1,1],1,""],[4685504,"Sam Roush","TE","CHI",0,2.97,2.97,4.03,[1,1,1],1,""],[3116407,"Mason Rudolph","QB","PIT",0,11.33,11.33,12.57,[1,1,1],1,""],[3915411,"Ty Johnson","RB","BUF",0,5.3,5.3,5.05,[1,1,1],1,""],[3930086,"Dawson Knox","TE","BUF",0,3.62,3.62,3.61,[1,1,1],1,""],[4368003,"Andrei Iosivas","WR","CIN",0,3.17,3.17,2.83,[1,1,1],1,""],[3051876,"Evan Engram","TE","DEN",0,4.53,4.53,4.32,[1,1,1],1,""],[4429501,"Ray Davis","RB","BUF",0,1.68,1.68,1.74,[1,1,1],1,""],[2969939,"Jameis Winston","QB","NYG",0,5.0,5.0,3.3,[1,1,1],1,""],[4384852,"Dohnte Meyers","WR","CIN",0,3.33,3.33,2.77,[1,1,1],1,""],[5123663,"Isaac TeSlaa","WR","DET",0,4.53,4.53,4.22,[1,1,1],1,""],[4430656,"Myles Price","WR","MIN",0,1.98,1.98,1.44,[1,1,1],0.85,"Questionable"],[4869748,"Zavion Thomas","WR","CHI",0,3.22,3.22,3.26,[1,1,1],1,""],[3043116,"Demarcus Robinson","WR","SF",0,1.98,1.98,1.29,[1,1,1],1,""],[4040655,"Darnell Mooney","WR","NYG",0,5.15,5.15,5.03,[1,1,1],0.85,"Questionable"],[4686248,"Nate Boerkircher","TE","JAX",0,3.02,3.02,2.61,[1,1,1],1,""],[4912218,"Cyrus Allen","WR","KC",0,4.97,4.97,5.03,[1,1,1],1,""],[4431466,"Jordan Watkins","WR","SF",0,2.77,2.77,1.68,[1,1,1],1,""],[4686472,"Marvin Mims Jr.","WR","DEN",0,2.42,2.42,2.31,[1,1,1],1,""],[4694237,"Max Hurleman","WR","PIT",0,4.07,4.07,3.03,[1,1,1],1,""],[4427278,"Xavier Gipson","WR","NYG",0,3.53,3.53,2.47,[1,1,1],0.85,"Questionable"],[16002,"Kyle Juszczyk","RB","SF",0,2.97,2.97,2.63,[1,1,1],1,""],[4597703,"Tory Horton","WR","SEA",0,1.48,1.48,1.14,[1,1,1],1,""],[4911851,"LeQuint Allen Jr.","RB","JAX",0,1.05,1.05,1.07,[1,1,1],1,""],[4431280,"Troy Franklin","WR","DEN",0,1.8,1.8,1.65,[1,1,1],1,""],[4240472,"Noah Gray","TE","KC",0,4.3,4.3,3.95,[1,1,1],1,""],[4565185,"Tai Felton","WR","MIN",0,2.17,2.17,1.93,[1,1,1],1,""],[4683243,"Mitchell Evans","TE","CAR",0,3.58,3.58,3.14,[1,1,1],1,""],[3127310,"Drew Sample","TE","CIN",0,2.02,2.02,1.71,[1,1,1],1,""],[4362748,"Tyler Badie","RB","DEN",0,1.72,1.72,1.36,[1,1,1],1,""],[4360763,"Brycen Tremayne","WR","CAR",0,1.5,1.5,1.4,[1,1,1],1,""],[4242392,"Brock Wright","TE","DET",0,1.3,1.3,1.2,[1,1,1],1,""]],"nfl":{"SF":{"conf":"N","odds":300,"make":0.997,"rec":"12-1","rat":-0.582},"BUF":{"conf":"A","odds":490,"make":0.997,"rec":"11-2","rat":-0.745},"CHI":{"conf":"N","odds":800,"make":0.995,"rec":"11-2","rat":-0.923},"MIN":{"conf":"N","odds":2000,"make":0.99,"rec":"10-3","rat":-1.279},"DEN":{"conf":"A","odds":1700,"make":0.99,"rec":"10-3","rat":-1.214},"JAX":{"conf":"A","odds":950,"make":0.995,"rec":"9-4","rat":-0.988},"KC":{"conf":"A","odds":900,"make":0.98,"rec":"9-4","rat":-0.967},"CIN":{"conf":"A","odds":1000,"make":0.95,"rec":"9-4","rat":-1.007},"DET":{"conf":"N","odds":1900,"make":0.95,"rec":"10-3","rat":-1.258},"CAR":{"conf":"N","odds":4500,"make":0.9,"rec":"7-6","rat":-1.608},"PIT":{"conf":"A","odds":5500,"make":0.82,"rec":"8-5","rat":-1.691},"NYG":{"conf":"N","odds":5000,"make":0.7,"rec":"7-5-1","rat":-1.651},"SEA":{"conf":"N","odds":1400,"make":0.7,"rec":"8-5","rat":-1.137},"CLE":{"conf":"A","odds":12000,"make":0.64,"rec":"8-5","rat":-2.014}},"field":{"A":["BUF","DEN","JAX","PIT","KC","CIN","CLE"],"N":["SF","CHI","NYG","CAR","MIN","DET","SEA"]}};
+const P=Object.fromEntries(D.players.map(p=>[p[0],{id:p[0],n:p[1],pos:p[2],nfl:p[3],tm:p[4],pg:p[5],reg:p[6],w15:p[7],av:p[8],ar:p[9],note:p[10]}]));
+const T=Object.fromEntries(D.teams.map(t=>[t.id,t]));
+const ALL=D.teams.map(t=>t.id);
+const STIV=D.teams.find(t=>t.mgr==='Stiv').id;
+const RN=['Wild Card','Divisional','Championship'];
+const SK=p=>['QB','RB','WR','TE'].includes(p.pos);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rnd=Math.random;
+const norm=(m,s)=>m+s*Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd());
+const erf=x=>{const s=Math.sign(x);x=Math.abs(x);const t=1/(1+.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x))};
+const Phi=z=>.5*(1+erf(z/Math.SQRT2));
+const ord=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:Math.min(n%10,4)%4]||'th');
+const SD=19.5,pct=v=>Math.round(v*100)+'%';
+const KEY='franchise-game-v2';
+const fresh=()=>({nseed:(Math.random()*4294967295>>>0)||1,step:'pick',me:0,redos:3,wk:15,res:{},ctl:[],spec:false});
+let S=fresh();
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.step)S=v}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function act(fn){fn();save();render()}
+function go(fn){act(fn);scrollTo(0,0)}
+const nm=t=>esc(T[t].mgr);
+
+/* Shared results: anonymous. A finished run (champion decided) sends the manager played, champion, runner-up and redos used. */
+const API='https://seqvzektwxxypdcqgtve.supabase.co/functions/v1/game-runs';
+let STATS=null;
+function logRun(){try{
+ if(S.step!=='final'||!S.me||!S.finalists)return;
+ const [c,s]=[...S.finalists].sort((a,b)=>S.score[2][b]-S.score[2][a]||S.seeds.indexOf(a)-S.seeds.indexOf(b));
+ S.rid=S.rid||(Math.random().toString(36).slice(2)+Date.now().toString(36)).replace(/[^a-z0-9]/g,'').slice(0,32);
+ const body={run_id:S.rid,manager:T[S.me].mgr,champion:T[c].mgr,runner_up:T[s].mgr,redos_used:S.spec?0:3-S.redos};
+ const sig=JSON.stringify(body);if(S.lastlog===sig)return;S.lastlog=sig;save();
+ fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{});
+}catch(e){}}
+function statsHTML(){if(!STATS||!STATS.runs)return '';const n=STATS.runs,ch=STATS.champs||{};
+ const rows=Object.keys(ch).sort((a,b)=>ch[b]-ch[a]||a.localeCompare(b));
+ return `<div class="panel"><h3><span>League-wide results</span><span>${n} completed run${n===1?'':'s'}</span></h3><div class="nt" style="margin-bottom:6px">Share of runs each manager won the title.</div>`+
+  rows.map(m=>{const p=ch[m]/n;return `<div class="sbar"><span>${esc(m)}</span><i><b style="width:${(p*100).toFixed(1)}%"></b></i><span>${Math.round(p*100)}%</span></div>`}).join('')+`</div>`}
+function loadStats(){
+ const el=$('#stats');if(el)el.innerHTML=statsHTML();
+ fetch(API).then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j.runs==='number'){STATS=j;const e=$('#stats');if(e&&S.step==='pick')e.innerHTML=statsHTML()}}).catch(()=>{});
+}
+
+/* NFL bracket: fixed, from market odds. No dice. */
+const odds=k=>D.nfl[k].odds,aOdds=k=>'+'+odds(k);
+const seedOf=k=>D.field[D.nfl[k].conf].indexOf(k)+1;
+function pHome(a,b,neutral){return 1/(1+Math.exp(-(D.nfl[a].rat-D.nfl[b].rat+(neutral?0:.22))))}
+let RG=Math.random;const mul=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function mk(a,b,neutral){const p=pHome(a,b,neutral),aw=RG()<p;return {a,b,w:aw?a:b,p:aw?p:1-p}}
+let BR;const build=seed=>{const gs=[0,1,2,3].map(i=>mul(seed+((S.salt||[])[i]||0)*7919+i*104729));const R=[[],[],[]],ch={};
+ for(const c of 'AN'){const f=D.field[c];RG=gs[0];const w0=[mk(f[1],f[6]),mk(f[2],f[5]),mk(f[3],f[4])];R[0].push(...w0);
+  const alive=[f[0],...w0.map(g=>g.w)].sort((x,y)=>f.indexOf(x)-f.indexOf(y));
+  RG=gs[1];const w1=[mk(alive[0],alive[3]),mk(alive[1],alive[2])];R[1].push(...w1);
+  const a2=w1.map(g=>g.w).sort((x,y)=>f.indexOf(x)-f.indexOf(y));RG=gs[2];const g2=mk(a2[0],a2[1]);R[2].push(g2);ch[c]=g2.w}
+ RG=gs[3];return {seed,salt:JSON.stringify(S.salt||[]),R,sb:mk(ch.A,ch.N,true)}};
+const games=r=>BR.R[r].map(g=>[g.a,g.b]);
+const playing=r=>BR.R[r].flatMap(g=>[g.a,g.b]);
+const byeTeam=(k,r)=>r===0&&['A','N'].some(c=>D.field[c][0]===k);
+const usable=p=>{const r=S.round;return r===0?(playing(0).includes(p.nfl)||byeTeam(p.nfl,0)):playing(r).includes(p.nfl)};
+const tag=k=>`<b>${k}</b>`;
+const sbp=k=>100/(odds(k)+100);
+function wcTable(c,gs){const f=D.field[c],bye=f[0],sbo=k=>`${k} ${pct(sbp(k))} <span class="nt">${aOdds(k)}</span>`;return `<div class="rd">${c==='A'?'AFC':'NFC'}</div><table><tr><th class="l">Matchup</th><th class="l">Win WC</th></tr>`+gs.map(m=>`<tr><td class="l"><b>${m.b} @ ${m.a}</b></td><td class="l"><b class="win">${pct(Math.max(pHome(m.a,m.b),1-pHome(m.a,m.b)))} ${pHome(m.a,m.b)>=.5?m.a:m.b} win</b></td></tr>`).join('')+`<tr><td class="l"><b>${bye}</b></td><td class="l"><span class="nt">Bye</span></td></tr></table>`}
+function wcTableOld(c,gs){const f=D.field[c];return `<div class="rd">${c==='A'?'AFC':'NFC'}</div><table><tr><th class="l">Team</th><th class="l">Wild Card opp.</th><th>Win WC</th><th>Super Bowl</th></tr>`+f.map((k,i)=>{const m=gs.find(x=>x.a===k||x.b===k);const o=m?(m.a===k?m.b:m.a):null;const p=m?(m.w===k?m.p:1-m.p):null;return `<tr><td class="l"><b>${k}</b> <span class="nt">${D.nfl[k].rec}</span></td><td class="l">${o?(m.a===k?'vs ':'at ')+seedOf(o)+'. '+o:'<span class="nt">Bye</span>'}</td><td>${p===null?'<span class="nt">Bye</span>':'<b class="'+(p>=.5?'win':'')+'">'+pct(p)+'</b>'}</td><td>${pct(sbp(k))} <span class="nt">${aOdds(k)}</span></td></tr>`}).join('')+'</table>'}
+function wcPanel(){const g=BR.R[0];return `<div class="nfl"><h3>NFL Wild Card round: seeds and odds</h3><div class="nt">Wild Card win chance comes from team ratings. Winners are drawn from these odds, so upsets happen. A redo re-draws the NFL results from this round on.</div>${wcTable('A',g.slice(0,3))}${wcTable('N',g.slice(3))}</div>`}
+function nflPanel(r,all){if(r===0)return wcPanel();const g=BR.R[r];const rows=x=>x.map(m=>`<div class="ng"><span>${seedOf(m.a)}. ${tag(m.a)} <span class="l2">vs</span> ${seedOf(m.b)}. ${tag(m.b)}</span><span class="w">${m.w} ${pct(m.p)}${m.p<.5?' upset':''}</span></div>`).join('');
+ const byes=r===0?`<div class="nt">Bye: ${['A','N'].map(c=>D.field[c][0]).map(k=>tag(k)).join(' · ')}</div>`:'';
+ const sbp=BR.sb;
+ return `<div class="nfl"><h3>NFL ${RN[r]} round: ${['results','final'].includes(S.step)?'results':'preview'}</h3><div class="nt">Winners are drawn from the win chances, so upsets happen. A redo re-draws this round's results and everything after.</div>${byes}<div class="ngrid"><div><div class="rd">AFC</div>${rows(g.slice(0,g.length/2))}</div><div><div class="rd">NFC</div>${rows(g.slice(g.length/2))}</div></div>`+
+ (all?`<div class="sbx">Projected Super Bowl: ${tag(sbp.a)} vs ${tag(sbp.b)} → <span class="win">${sbp.w}</span> (${pct(sbp.p)})</div>`:'')+`</div>`}
+function bracketAll(){return [0,1,2].map(r=>nflPanel(r,r===2)).join('')}
+
+/* regular season */
+/* Matchup factor: opponent's 2026 points allowed to this position (league starters, wks 1-14) vs league average, shrunk toward 1 by sample size n/(n+12), capped .85-1.15. Week 17 opponent not in schedule data, so 1. */
+const DVP={"ARI":[[1,15,1.008],[1,16,1.004],[2,15,1.018],[2,16,1.0],[3,15,0.964],[3,16,0.887],[4,15,1.073],[4,16,0.961]],"ATL":[[1,15,0.959],[1,16,1.007],[2,15,0.959],[2,16,1.077],[3,15,1.034],[3,16,1.083],[4,15,1.15],[4,16,0.994]],"BAL":[[1,15,0.989],[1,16,0.976],[2,15,1.006],[2,16,0.946],[3,15,1.01],[3,16,1.071],[4,15,0.896],[4,16,0.94]],"BUF":[[1,15,0.947],[1,16,1.008],[2,15,1.127],[2,16,0.942],[3,15,0.953],[3,16,0.946],[4,15,1.044],[4,16,0.893]],"CAR":[[1,15,0.962],[1,16,0.989],[2,15,0.948],[2,16,1.006],[3,15,0.89],[3,16,1.01],[4,15,1.071],[4,16,0.896]],"CHI":[[1,15,0.998],[1,16,1.064],[2,15,0.931],[2,16,1.079],[3,15,1.037],[3,16,0.94],[4,15,1.012],[4,16,0.98]],"CIN":[[1,15,0.965],[1,16,0.99],[2,15,0.98],[2,16,0.971],[3,15,1.11],[3,16,0.949],[4,15,1.009],[4,16,0.957]],"CLE":[[1,15,1.02],[1,16,0.996],[2,15,1.015],[2,16,1.013],[3,15,1.15],[3,16,1.048],[4,15,1.018],[4,16,1.04]],"DAL":[[1,15,0.984],[1,16,0.994],[2,15,0.876],[2,16,0.868],[3,15,0.859],[3,16,1.037],[4,15,0.974],[4,16,0.962]],"DEN":[[1,15,1.029],[1,16,0.998],[2,15,1.075],[2,16,0.931],[3,15,1.071],[3,16,1.037],[4,15,1.0],[4,16,1.012]],"DET":[[1,15,1.0],[1,16,1.02],[2,15,1.022],[2,16,1.015],[3,15,0.978],[3,16,1.15],[4,15,1.032],[4,16,1.018]],"GB":[[1,15,0.924],[1,16,0.947],[2,15,0.977],[2,16,1.127],[3,15,1.011],[3,16,0.953],[4,15,0.917],[4,16,1.044]],"HOU":[[1,15,0.994],[1,16,0.984],[2,15,0.868],[2,16,1.117],[3,15,1.037],[3,16,0.993],[4,15,0.962],[4,16,1.045]],"IND":[[1,15,1.106],[1,16,0.962],[2,15,1.058],[2,16,0.948],[3,15,1.13],[3,16,0.89],[4,15,0.925],[4,16,1.071]],"JAX":[[1,16,1.066],[2,15,0.92],[2,16,1.095],[3,15,0.862],[3,16,1.054],[4,15,0.952],[4,16,1.022]],"KC":[[1,15,0.969],[1,16,1.045],[2,15,1.093],[2,16,0.878],[3,15,1.15],[3,16,1.107],[4,15,0.891],[4,16,1.141]],"LAC":[[1,15,1.045],[1,16,0.924],[2,15,0.878],[2,16,0.977],[3,15,1.107],[3,16,1.011],[4,15,1.141],[4,16,0.917]],"LAR":[[1,15,1.066],[1,16,0.933],[2,15,1.095],[2,16,0.921],[3,15,1.054],[3,16,0.899],[4,15,1.022],[4,16,1.07]],"LV":[[1,15,1.008],[1,16,1.106],[2,15,0.942],[2,16,1.058],[3,15,0.946],[3,16,1.13],[4,15,0.893],[4,16,0.925]],"MIA":[[1,15,1.064],[1,16,1.071],[2,15,1.079],[2,16,1.003],[3,15,0.94],[3,16,0.944],[4,15,0.98],[4,16,0.991]],"MIN":[[1,15,0.967],[1,16,0.959],[2,15,1.013],[2,16,0.959],[3,15,0.917],[3,16,1.034],[4,15,0.869],[4,16,1.15]],"NE":[[1,15,0.928],[1,16,1.008],[2,15,0.957],[2,16,1.018],[3,15,0.932],[3,16,0.964],[4,15,0.996],[4,16,1.073]],"NO":[[1,15,1.007],[1,16,1.027],[2,15,1.077],[2,16,1.036],[3,15,1.083],[3,16,0.959],[4,15,0.994],[4,16,1.104]],"NYG":[[1,15,0.976],[1,16,0.967],[2,15,0.946],[2,16,1.013],[3,15,1.071],[3,16,0.917],[4,15,0.94],[4,16,0.869]],"NYJ":[[1,15,1.027],[1,16,0.969],[2,15,1.036],[2,16,1.093],[3,15,0.959],[3,16,1.15],[4,15,1.104],[4,16,0.891]],"PHI":[[1,15,0.933],[2,15,0.921],[2,16,0.92],[3,15,0.899],[3,16,0.862],[4,15,1.07],[4,16,0.952]],"PIT":[[1,15,0.996],[1,16,0.965],[2,15,1.013],[2,16,0.98],[3,15,1.048],[3,16,1.11],[4,15,1.04],[4,16,1.009]],"SEA":[[1,15,0.984],[1,16,0.984],[2,15,1.117],[2,16,0.876],[3,15,0.993],[3,16,0.859],[4,15,1.045],[4,16,0.974]],"SF":[[1,15,1.071],[1,16,0.928],[2,15,1.003],[2,16,0.957],[3,15,0.944],[3,16,0.932],[4,15,0.991],[4,16,0.996]],"TB":[[1,15,1.004],[1,16,1.09],[2,15,1.0],[2,16,1.077],[3,15,0.887],[3,16,1.004],[4,15,0.961],[4,16,0.98]],"TEN":[[1,15,0.99],[1,16,1.029],[2,15,0.971],[2,16,1.075],[3,15,0.949],[3,16,1.071],[4,15,0.957],[4,16,1.0]],"WSH":[[1,15,1.09],[1,16,1.0],[2,15,1.077],[2,16,1.022],[3,15,1.004],[3,16,0.978],[4,15,0.98],[4,16,1.032]]};
+const PN={QB:1,RB:2,WR:3,TE:4};
+const dv=(p,w)=>{const e=(DVP[p.nfl]||[]).find(x=>x[0]===PN[p.pos]&&x[1]===w);return e?e[2]:1};
+/* Injuries ignored except season-ending (Nacua). Everyone else is full strength. */
+const SEASON_END=new Set([4426515]);
+const AR=p=>SEASON_END.has(p.id)?0:1;
+const AV=(p,r)=>SEASON_END.has(p.id)?0:1;
+const projw=(p,w)=>(w===15?p.w15:p.reg)*AR(p)*dv(p,w);
+const SL=[['QB',['QB']],['RB',['RB']],['RB',['RB']],['WR/TE',['WR','TE']],['WR/TE',['WR','TE']],['TE',['TE']],['FLEX',['RB','WR','TE']],['D/ST',['D/ST']],['K',['K']]];
+const myRoster=()=>D.players.map(x=>P[x[0]]).filter(p=>p.tm===S.me);
+const mu=(t,w)=>autoLineup(w,t).reduce((s,i)=>s+(i?projw(P[i],w):0),0)+D.shift;
+function autoLineup(w,t=S.me){const r=D.players.map(x=>P[x[0]]).filter(p=>p.tm===t).sort((a,b)=>projw(b,w)-projw(a,w)),used=new Set(),out=Array(9).fill(0);
+ for(const i of [0,1,2,5,3,4,6,7,8]){const p=r.find(x=>!used.has(x.id)&&SL[i][1].includes(x.pos));if(p){used.add(p.id);out[i]=p.id}}return out}
+const missing=()=>S.lu.some((x,i)=>!x&&myRoster().some(p=>SL[i][1].includes(p.pos)&&!S.lu.includes(p.id)));
+const lineTotal=()=>S.lu.reduce((s,i)=>s+(i?projw(P[i],S.wk):0),0)+D.shift;
+function standings(upTo){const s=Object.fromEntries(D.teams.map(t=>[t.id,{id:t.id,w:t.w,pf:t.pf,g:14}]));
+ for(let w=15;w<=upTo;w++){(S.res[w]||[]).forEach(([h,a,x,y])=>{s[h].pf+=x;s[a].pf+=y;s[h].g++;s[a].g++;s[x>y?h:a].w++})}
+ return Object.values(s).sort((a,b)=>b.w-a.w||b.pf-a.pf)}
+function oppOf(w){const g=D.sched[w].find(([h,a])=>h===S.me||a===S.me);return g[0]===S.me?g[1]:g[0]}
+function playWeek(){const w=S.wk,me=S.me,opp=oppOf(w),m1=lineTotal(),m2=mu(opp,w);
+ S.chance=Phi((m1-m2)/(SD*Math.SQRT2));S.proj=[m1,m2];
+ S.res[w]=D.sched[w].map(([h,a])=>{const mh=h===me?m1:mu(h,w),ma=a===me?m1:mu(a,w);return [h,a,+Math.max(35,norm(mh,SD)).toFixed(2),+Math.max(35,norm(ma,SD)).toFixed(2)]});
+ S.step='wkres'}
+const myGame=w=>S.res[w].find(([h,a])=>h===S.me||a===S.me);
+
+/* playoffs */
+const val=(p,r)=>!D.nfl[p.nfl]?0:p.pg*dvr(p,r)*AV(p,r)*(r<2?1+.5/(1+Math.exp(-(D.nfl[p.nfl].rat+1.2)*1.5)):1);
+const DEF={"DEN":{3:0.946,2:0.942,4:0.893,1:1.008},"BUF":{1:0.998,2:0.931,4:1.012,3:1.037},"JAX":{3:1.037,1:0.994,2:0.868,4:0.962},"PIT":{2:1.006,1:0.989,4:0.896,3:1.01},"KC":{1:0.928,4:0.996,2:0.957,3:0.932},"CIN":{1:0.962,4:1.071,3:0.89,2:0.948},"CLE":{1:0.976,2:0.946,4:0.94,3:1.071},"SF":{2:0.878,1:1.045,4:1.141,3:1.107},"CHI":{3:0.953,2:1.127,1:0.947,4:1.044},"NYG":{1:1.02,2:1.015,4:1.018,3:1.15},"CAR":{4:1.009,1:0.965,3:1.11,2:0.98},"MIN":{4:1.032,1:1.0,3:0.978,2:1.022},"DET":{3:0.917,2:1.013,4:0.869,1:0.967},"SEA":{2:0.921,3:0.899,4:1.07,1:0.933}};
+/* playoff matchup factor: this round's opponent defense vs the player's position */
+const dvr=(p,r)=>{if(!BR||r===undefined||!BR.R[r])return 1;const g=BR.R[r].find(m=>m.a===p.nfl||m.b===p.nfl);if(!g)return 1;const f=DEF[g.a===p.nfl?g.b:g.a];return(f&&f[PN[p.pos]])||1};
+const proj=(p,r)=>p.pg*AV(p,r)*dvr(p,r);
+const fits=ids=>{const c={QB:0,RB:0,WR:0,TE:0};ids.forEach(i=>c[P[i].pos]++);return ids.length<=7&&c.QB<=1&&Math.max(0,c.RB-2)+Math.max(0,c.WR+Math.max(0,c.TE-1)-2)<=1};
+function slots(ids){const left=[...ids];const take=ok=>{const i=left.findIndex(x=>ok.includes(P[x].pos));return i<0?null:left.splice(i,1)[0]};
+ return [['QB',take(['QB'])],['RB',take(['RB'])],['RB',take(['RB'])],['TE',take(['TE'])],['PC',take(['WR','TE'])],['PC',take(['WR','TE'])],['FLEX',take(['RB','WR','TE'])]]}
+function pool(){const r=S.round,taken=new Set(S.rteams.flatMap(t=>[...S.ros[t],...S.stab[t]])),on=playing(r);
+ return D.players.map(x=>P[x[0]]).filter(p=>SK(p)&&!taken.has(p.id)&&on.includes(p.nfl)&&p.pg>0)}
+function repl(list){const n=S.rteams.length,at={QB:n,RB:2*n+1,WR:2*n+1,TE:n},o={};
+ for(const k in at){const v=list.filter(p=>p.pos===k).map(p=>val(p,S.round)).sort((a,b)=>b-a);o[k]=v[at[k]-1]??v[v.length-1]??0}return o}
+function canAdd(t,p){const ids=[...S.ros[t],p.id];if(!fits(ids))return false;
+ const need=(ids.some(i=>P[i].pos==='QB')?0:1)+(ids.some(i=>P[i].pos==='TE')?0:1);return 7-ids.length>=need}
+function best(t,list,R){let b=null,bv=-1e9;for(const p of list){if(!canAdd(t,p))continue;const v=val(p,S.round)-R[p.pos];if(v>bv){bv=v;b=p}}return b}
+const roster=t=>S.round===0?D.players.map(x=>P[x[0]]).filter(p=>p.tm===t&&SK(p)):[...S.prevRos[t],...S.prevStab[t]].map(i=>P[i]);
+const limit=()=>[4,3,2][S.round];
+function keepOk(ids){return ids.length<=limit()&&fits(ids.filter(i=>!byeTeam(P[i].nfl,S.round)))}
+function autoKeep(t){const all=D.players.map(x=>P[x[0]]).filter(p=>SK(p)&&(playing(S.round).includes(p.nfl)||byeTeam(p.nfl,S.round)));const R=repl(all);let k=[];
+ roster(t).filter(usable).sort((a,b)=>(val(b,S.round)-R[b.pos])-(val(a,S.round)-R[a.pos])).forEach(p=>{if(val(p,S.round)-R[p.pos]>0&&keepOk([...k,p.id]))k.push(p.id)});return k}
+function startRound(r){S.round=r;S.ros={};S.stab={};S.rteams=r<2?[...S.seeds]:S.finalists;S.kq=[...S.rteams].reverse();S.step='keep';nextKeeper()}
+function setKeep(t,ids){S.stab[t]=ids.filter(i=>byeTeam(P[i].nfl,S.round));S.ros[t]=ids.filter(i=>!S.stab[t].includes(i))}
+function nextKeeper(){while(S.kq.length&&!S.ctl.includes(S.kq[0])){const t=S.kq.shift();setKeep(t,autoKeep(t))}
+ if(S.kq.length){S.sel=autoKeep(S.kq[0]);return}S.step='draft';S.ptr=0;S.log=[];F='ALL';runCpu()}
+const full=t=>S.ros[t].length>=7;
+function pick(t,p){S.ros[t].push(p.id);S.log.push([t,p.id]);S.ptr=(S.ptr+1)%S.rteams.length}
+function runCpu(all){for(let n=0;n<200;n++){if(S.rteams.every(full)){S.step='nfl';return}
+ const t=S.rteams[S.ptr];if(full(t)){S.ptr=(S.ptr+1)%S.rteams.length;continue}
+ if(!all&&S.ctl.includes(t))return;const l=pool(),p=best(t,l,repl(l));if(!p){S.ptr=(S.ptr+1)%S.rteams.length;continue}pick(t,p)}S.step='nfl'}
+function drawPts(){const r=S.round,on=playing(r),pts={};
+ S.rteams.forEach(t=>S.ros[t].forEach(i=>{const p=P[i];pts[i]=on.includes(p.nfl)&&rnd()<AV(p,r)?+Math.min(45,Math.max(1,norm(p.pg*dvr(p,r),.36*p.pg+2))).toFixed(1):0}));return pts}
+const tot=(t,pts)=>+S.ros[t].reduce((s,i)=>s+pts[i],0).toFixed(1);
+function chanceNow(){const r=S.round;if(!S.rteams.includes(S.me))return null;let hit=0,N=600;
+ for(let k=0;k<N;k++){const pts=drawPts(),sc=Object.fromEntries(S.rteams.map(t=>[t,tot(t,pts)]));
+  const key=t=>r===1?sc[t]+S.score[0][t]:sc[t];const rk=[...S.rteams].sort((a,b)=>key(b)-key(a)).indexOf(S.me);
+  if(r===2?rk===0:rk<2)hit++}
+ return {p:hit/N,what:['finishing in the top two of the Wild Card round','advancing to the Championship','winning the title'][r]}}
+function playRound(){const r=S.round;S.pts=drawPts();S.score=S.score||{};S.score[r]=Object.fromEntries(S.rteams.map(t=>[t,tot(t,S.pts)]));
+ S.rp=S.rp||{};S.rr=S.rr||{};S.rp[r]=S.pts;S.rr[r]=JSON.parse(JSON.stringify(S.ros));S.prevRos=S.ros;S.prevStab=S.stab;S.step='results'}
+const two=t=>+(S.score[0][t]+S.score[1][t]).toFixed(1);
+const byTwo=()=>[...S.seeds].sort((a,b)=>two(b)-two(a)||S.seeds.indexOf(a)-S.seeds.indexOf(b));
+
+/* views */
+const oppTxt=p=>{const r=S.round;if(r===undefined||!BR)return '';if(byeTeam(p.nfl,r))return ' · BYE';const g=BR.R[r].find(m=>m.a===p.nfl||m.b===p.nfl);return g?(g.a===p.nfl?' vs ':' at ')+(g.a===p.nfl?g.b:g.a):''};
+const pline=p=>`<span><span class="pos">${p.pos}</span>${esc(p.n)} <span class="nt">${p.nfl}${oppTxt(p)}</span></span>`;
+function table(upTo,cut){return '<table class="st"><tr><th>Seed</th><th class="l">Team</th><th>Record</th><th>Points</th></tr>'+standings(upTo).map((x,i)=>`<tr class="${cut&&i===6?'cut':''} ${x.id===S.me?'me':''}"><td>${i+1}</td><td class="l">${nm(x.id)}</td><td>${x.w}-${x.g-x.w}</td><td>${x.pf.toFixed(1)}</td></tr>`).join('')+'</table>'}
+function rosterPanel(t,extra,pts){const st=S.stab[t]||[];return `<div class="panel"><h3><span>${nm(t)}${t===S.me?' (you)':''}</span><span>${extra||''}</span></h3>`+
+ slots(S.ros[t]).map(([s,i])=>`<div class="pl"><span><span class="pos">${s}</span>${i?esc(P[i].n)+' <span class="nt">'+P[i].nfl+oppTxt(P[i])+'</span>':'<span class="nt">open</span>'}</span>${pts&&i?'<span>'+S.pts[i].toFixed(1)+'</span>':''}</div>`).join('')+
+ (st.length?'<div class="nt">Stabled: '+st.map(i=>esc(P[i].n)).join(', ')+'</div>':'')+'</div>'}
+const redoBtn=()=>`<button data-a="redo" ${S.redos?'':'disabled'}>REDO (${S.redos} left)</button>`;
+const V={
+pick(){return `<div class="hero"><h2>Choose your champion</h2><p>Can you bring him home?</p></div><div id="stats"></div><div class="cards">`+
+ standings(14).map(x=>T[x.id]).map((t,i)=>`<button class="mc" data-a="pickm" data-v="${t.id}" aria-pressed="${S.me===t.id}"><b>${esc(t.mgr)}</b> <span class="tn">${esc(t.name)}</span><span class="nt2">2026: ${t.w}-${t.l} · ${t.pf.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})} PF · ${i+1}${['th','st','nd','rd'][(i+1)%100>10&&(i+1)%100<14?0:Math.min((i+1)%10,4)%4]||'th'}${t.id===STIV?' <span class="tag">· eliminated</span>':''}<br>Career ${t.c.w}-${t.c.l} · ${ord(t.c.s+1)} season · Last title: ${t.c.last||'never'}<br>${t.c.pres}</span></button>`).join('')+
+ `</div><div class="actions"><button class="go" data-a="begin" ${S.me?'':'disabled'}>${S.me?'Take the job: '+esc(T[S.me].mgr):'Pick a manager'}</button></div>`},
+stiv(){return `<div class="stiv"><h2>IT IS IMPOSSIBLE! LOSER</h2><p class="sub">${esc(T[STIV].name)} is 1-13 and long gone. You advanced with Stiv. You auto lose.</p><div class="actions" style="justify-content:center"><button class="go" data-a="again">Pick a real contender</button></div></div>`},
+lineup(){const w=S.wk,opp=oppOf(w),st=standings(w-1).find(x=>x.id===S.me),ros=myRoster();
+ return `<h2>Week ${w}: set your starters</h2><p class="sub">${nm(S.me)} (${st.w}-${st.g-st.w}) vs <b>${nm(opp)}</b>. Opponent projects around ${mu(opp,w).toFixed(0)}. Pick your nine, then simulate. Injuries are ignored unless a player is out for the season. Projections blend each player's season average with ESPN's forecast, then adjust for the opponent's defense against that position.</p>`+
+ SL.map(([s,ok],i)=>`<div class="slot"><b>${s}</b><select data-a="slot" data-v="${i}"><option value="0">(empty)</option>${ros.filter(p=>ok.includes(p.pos)).sort((a,b)=>projw(b,w)-projw(a,w)).map(p=>`<option value="${p.id}" ${S.lu[i]===p.id?'selected':''}>${esc(p.n)} (${p.nfl}) · ${projw(p,w).toFixed(1)}${p.note?' · '+esc(p.note):''}</option>`).join('')}</select></div>`).join('')+
+ `<div class="panel proj"><span>Your projected score: <b>${lineTotal().toFixed(0)}</b></span><span>${missing()?'<span class="warn">Fill every slot you can</span>':S.lu.includes(0)?'<span class="warn">No player available for an empty slot</span>':'Ready'}</span></div>
+ <div class="actions"><button class="go" data-a="sim" ${missing()?'disabled':''}>Simulate Week ${w}</button><button data-a="auto">Best lineup</button></div>`+
+ `<h2>Standings entering Week ${w}</h2>${table(w-1,true)}`},
+wkres(){const w=S.wk,[h,a,x,y]=myGame(w),mine=h===S.me?x:y,theirs=h===S.me?y:x,opp=h===S.me?a:h,won=mine>theirs,c=S.chance;
+ const line=won?(c<.4?'Against the odds. Stunning.':c>.7?'Handled business.':'Got it done.'):(c>.7?'A brutal beat. You were the favorite.':c<.4?'The underdog role fit you.':'Coin flip, wrong side.');
+ return `<h2>Week ${w} final</h2><div class="panel"><div class="vs"><div><b>${nm(S.me)}</b><div class="sc ${won?'win':'lose'}">${mine.toFixed(1)}</div></div><div class="big ${won?'win':'lose'}">${won?'WIN':'LOSS'}</div><div><b>${nm(opp)}</b><div class="sc">${theirs.toFixed(1)}</div></div></div></div>
+ <p class="sub" style="font-size:15px">You had a <b>${pct(c)}</b> chance of winning this one. ${line}</p>
+ <div class="actions"><button class="go" data-a="nextwk">${w<17?'On to Week '+(w+1):'See the final standings'}</button>${redoBtn()}</div>
+ <h2>Around the league</h2><table>${S.res[w].filter(g=>g!==myGame(w)).map(([h,a,x,y])=>`<tr><td class="l">${x>y?'<b>'+nm(h)+'</b>':nm(h)}</td><td>${x.toFixed(1)}</td><td class="l">${y>x?'<b>'+nm(a)+'</b>':nm(a)}</td><td>${y.toFixed(1)}</td></tr>`).join('')}</table><h2>Standings</h2>${table(w,true)}`},
+seeds(){const st=standings(17),i=st.findIndex(x=>x.id===S.me),pts=[...st].sort((a,b)=>b.pf-a.pf)[0];
+ const msg=i<6?`<div class="hero"><h2>You're in! The ${i+1} seed.</h2><p>Six teams make the dance, and ${nm(S.me)} is one of them. Points title ($400): ${nm(pts.id)}.</p></div>`:`<div class="hero"><h2>You missed the playoffs.</h2><p>${nm(S.me)} finished ${i+1}th, ${i-5} spot${i-5>1?'s':''} out. Points title ($400): ${nm(pts.id)}.</p></div>`;
+ return `${msg}${table(17,true)}<div class="actions">${i<6?`<button class="go" data-a="field">On to Wild Card keepers</button>`:`<button class="go" data-a="spec">Watch the playoffs anyway</button><button data-a="again">Pick another manager</button>`}</div>`},
+field(){return `<h2>The NFL playoffs: your road map</h2><p class="sub">Seeds and Super Bowl odds come from the betting market; each game's winner is drawn from those odds, so upsets can happen. Fantasy points only count for players whose teams keep winning.</p>${wcPanel()}<div class="actions"><button class="go" data-a="r1">${S.spec?'Run the Wild Card round':'On to Wild Card keepers'}</button></div>`},
+keep(){const t=S.kq[0],r=S.round,list=roster(t).sort((a,b)=>(usable(b)-usable(a))||val(b,r)-val(a,r));
+ return `${nflPanel(r)}<h2>${nm(t)}: pick your ${RN[r]} keepers</h2><p class="sub">Seed ${S.seeds.indexOf(t)+1}. Up to ${limit()}. ${r===0?'Bye players are stabled: no roster spot, but they count toward the 4. ':''}A suggestion is pre-selected. ${S.sel.length} of ${limit()} chosen.</p><div class="list">`+
+ list.map(p=>{const on=S.sel.includes(p.id),ok=usable(p)&&(on||keepOk([...S.sel,p.id]));return `<button class="row" data-a="keep" data-v="${p.id}" aria-pressed="${on}" ${ok?'':'disabled'}>${pline(p)}<span class="nt">${!usable(p)?'NFL team out':byeTeam(p.nfl,r)?'BYE · stable':proj(p,r).toFixed(1)+' proj'}</span></button>`}).join('')+
+ `</div><div class="actions"><button class="go" data-a="kdone">Lock keepers</button><button data-a="knone">Clear</button></div>`},
+draft(){const t=S.rteams[S.ptr],l=pool(),R=repl(l),sug=best(t,l,R);
+ const shown=l.filter(p=>F==='ALL'||p.pos===F).sort((a,b)=>(canAdd(t,b)-canAdd(t,a))||proj(b,S.round)-proj(a,S.round)).slice(0,40);
+ const blocked=false;
+ return `<h2>${RN[S.round]} draft: ${nm(t)} is on the clock</h2><p class="sub">Pick ${S.log.length+1}. Seed order every time, no snake. Only players on NFL teams in this round's games are available.${S.log.length?' Last: '+nm(S.log.at(-1)[0])+' took '+esc(P[S.log.at(-1)[1]].n)+'.':''}</p>
+ <div class="actions">${sug?`<button class="go" data-a="pick" data-v="${sug.id}">Take suggestion: ${esc(sug.n)}</button>`:''}<button data-a="one">Auto-pick the rest for ${nm(t)}</button><button data-a="rest">Auto-finish the draft</button><button data-a="undo" ${S.log.some(([x])=>S.ctl.includes(x))?'':'disabled'}>Roll back last pick</button></div>
+ <div class="cols"><div><div class="chips">${['ALL','QB','RB','WR','TE'].map(x=>`<button class="chip" data-a="f" data-v="${x}" aria-pressed="${F===x}">${x==='ALL'?'All':x}</button>`).join('')}</div><div class="list">${blocked?'<div class="panel nt">No more roster slots for this position.</div>':''}${shown.map(p=>`<button class="row" data-a="pick" data-v="${p.id}" ${canAdd(t,p)?'':'disabled'}>${pline(p)}<span class="nt">${proj(p,S.round).toFixed(1)}</span></button>`).join('')}</div></div>
+ <aside>${rosterPanel(t)}<div class="panel"><h3>Draft board</h3><div style="max-height:420px;overflow:auto">${runList()}</div></div></aside></div>`},
+nfl(){const r=S.round;return `<h2>Rosters are set. ${RN[r]} weekend</h2><p class="sub">The NFL results below are locked for this run. If a player's team loses, he scores nothing in later rounds.</p><div class="actions"><button class="go" data-a="sim">Play the fantasy round</button></div><div class="grid">${S.rteams.map(t=>rosterPanel(t,'Proj '+S.ros[t].reduce((s,i)=>s+(playing(r).includes(P[i].nfl)?proj(P[i],r):0),0).toFixed(1))).join('')}</div>${nflPanel(r)}`},
+results(){const r=S.round;let top='',order,ch='';
+ if(S.rteams.includes(S.me)&&S.ch)ch=`<p class="sub" style="font-size:15px">You had a <b>${pct(S.ch.p)}</b> chance of ${S.ch.what}.</p>`;
+ if(r===0){order=[...S.seeds].sort((a,b)=>S.score[0][b]-S.score[0][a])}
+ else if(r===1){order=byTwo();top=`<p class="sub"><b>${nm(order[0])}</b> and <b>${nm(order[1])}</b> play for the title.</p>${order.slice(0,2).includes(S.me)?'<div class="hero"><h2>You\'re headed to the Championship!</h2></div>':S.seeds.includes(S.me)?'<div class="hero"><h2>Your run ends here.</h2></div>':''}`}
+ else order=[...S.rteams].sort((a,b)=>S.score[2][b]-S.score[2][a]);
+ return `<h2>${RN[r]} fantasy results</h2>${top}${ch}
+ <table><tr><th>#</th><th class="l">Team</th><th>This round</th>${r===1?'<th>R1 + R2</th>':''}</tr>${order.map((t,i)=>`<tr class="${r===1&&i===2?'cut':''} ${t===S.me?'me':''}"><td>${i+1}</td><td class="l">${nm(t)}</td><td>${S.score[r][t].toFixed(1)}</td>${r===1?'<td><b>'+two(t).toFixed(1)+'</b></td>':''}</tr>`).join('')}</table>
+ <div class="actions"><button class="go" data-a="next">${['On to Divisional keepers','On to the Championship','Crown the champion'][r]}</button>${S.rteams.includes(S.me)?redoBtn():''}</div>${r?nflPanel(r):''}<div class="grid">${order.map(t=>rosterPanel(t,S.score[r][t].toFixed(1),true)).join('')}</div>`},
+final(){const [c,s]=[...S.finalists].sort((a,b)=>S.score[2][b]-S.score[2][a]||S.seeds.indexOf(a)-S.seeds.indexOf(b)),cons=byTwo()[2],pf=[...standings(17)].sort((a,b)=>b.pf-a.pf)[0].id;
+ const tp={};[0,1,2].forEach(r=>{if(S.rr&&S.rr[r]&&S.rr[r][c])S.rr[r][c].forEach(i=>{tp[i]=(tp[i]||0)+((S.rp[r]||{})[i]||0)})});const mv=Object.keys(tp).sort((a,b)=>tp[b]-tp[a])[0],mvt=mv?P[mv].n+' ('+P[mv].nfl+', '+tp[mv].toFixed(1)+' playoff pts)':'n/a';
+ const mine=c===S.me?'':s===S.me?'<p class="sub" style="font-size:15px"><b>So close. Runner-up.</b> $800 and a long offseason.</p>':S.spec?'':'<p class="sub" style="font-size:15px"><b>Not this year.</b> '+nm(S.me)+' fell short of the title.</p>';
+ const recap=['THE FRANCHISE: simulated playoffs','Manager played: '+(S.spec?'(spectating)':T[S.me].mgr),'Redos used: '+(S.spec?0:3-S.redos)+' of 3','Champion: '+T[c].mgr+' ($2,500)','Franchise MVP: '+mvt,'Runner-up: '+T[s].mgr+' ($800)','Title game: '+S.score[2][c]+' to '+S.score[2][s],'Super Bowl: '+BR.sb.a+' vs '+BR.sb.b+' (projected winner: '+BR.sb.w+')','Points title: '+T[pf].mgr+' ($400)','Playoff seeds: '+S.seeds.map((t,i)=>(i+1)+'. '+T[t].mgr).join(', ')].join('\n');
+ return `<div class="hero"><h2 style="font-size:36px;line-height:1.1;margin:0">${nm(c)} wins The Franchise</h2><p style="font-size:17px;opacity:1">${champLine(c)}</p></div>${mine}<p class="sub">${S.score[2][c].toFixed(1)} to ${S.score[2][s].toFixed(1)} over ${nm(s)}.</p>${S.rteams.includes(S.me)&&S.ch?`<p class="sub" style="font-size:15px">You had a <b>${pct(S.ch.p)}</b> chance of ${S.ch.what}.</p>`:''}<div class="panel"><b>Franchise MVP:</b> ${esc(mvt)}<div class="nt">Top scorer on the champion's rosters across all playoff rounds.</div></div>${nflPanel(2,true)}<div class="grid">${[c,s].map(t=>rosterPanel(t,S.score[2][t].toFixed(1),true)).join('')}</div>
+ <h2>Recap</h2><textarea readonly>${esc(recap)}</textarea><div class="actions">${S.rteams.includes(S.me)?redoBtn():''}<button data-a="copy">Copy recap</button><button class="go" data-a="again">New run with another manager</button></div>`}
+};
+const QUOTES={Keeves:"Keeves' fans have longed to hear it, and here it is: Keeves is the champion of The Franchise! An original 8 manager brings it home!",Eric:"Eric's fans have longed to hear it, and here it is: Eric is the champion of The Franchise! An original 8 manager brings it home!",Perk:"Perk's fans have longed to hear it, and here it is: Perk is the champion of The Franchise! An original 8 manager brings it home!",Evan:"Who needs luck?? Talent beats all!",Tony:"Three titles in four years. We have a dynasty!",Dave:"Three titles in seven years. Someone check the doppler radar: is this a dynasty?",Jesse:"The one man Wolf Pack wheels and deals his way to a third title!",Brian:"What year is it? The 7 year wonder just went back to back!",Tom:"For the first time since his rookie season, 11 long years ago!",John:"It's been far too long. The winningest manager is finally back on top!",Russ:"Collusion! Commish won again! Boycott! Sic semper tyrannis!"};
+function champLine(c){const t=T[c],m=t.mgr,n=t.c.t+1;if(QUOTES[m])return esc(QUOTES[m]);
+ if(m==='Keeves'||m==='Perk')return `"Fans have longed to hear it, and here it is: ${esc(m)} is the champion of The Franchise!" The first title in ${esc(m)}'s career.`;
+ if(['Tony','Dave','Jesse'].includes(m))return `That makes ${n} titles for ${esc(m)}. Is this a dynasty? Three is a real argument, and the league should be nervous.`;
+ if(m==='John'||m==='Russ')return `A throwback. ${esc(m)} adds more hardware to the trophy case: a regular season warrior finally cashes in again.`;
+ if(m==='Evan')return `Who needs luck?? Talent beats all! ${esc(m)} is the champion of The Franchise, and the first title is finally his.`;
+ if(m==='Eric')return `Years of near misses, and now ${esc(m)} finally gets the trophy. The first title is the sweetest one.`;
+ if(m==='Tom')return `${esc(m)} is back on top for title number ${n}, the first since 2015. Call it a throwback.`;
+ if(m==='Brian')return `Title number ${n} for ${esc(m)}, right after the last one. Once every seven years? Not anymore. Is this a dynasty?`;
+ return `${esc(t.name)} take the crown, and the league will be talking about it all offseason.`}
+let F='ALL';
+function runList(){const n=S.log.length;let h=S.log.map(([x,i],k)=>`<div class="pl"><span><span class="pos">${k+1}</span>${nm(x)}${x===S.me?' (you)':''}: ${esc(P[i].n)}</span></div>`).join('');
+ const L=S.rteams.length;let c=n;for(let j=0;j<L;j++){const x=S.rteams[(S.ptr+j)%L];if(full(x))continue;c++;h+=`<div class="pl"><span${j===0?' style="font-weight:700"':''}><span class="pos">${c}</span>${nm(x)}${x===S.me?' (you)':''}${j===0?' (on the clock)':''}</span></div>`}
+ return h}
+const A={
+pickm:v=>act(()=>S.me=+v),
+begin:()=>go(()=>{if(S.me===STIV){S.step='stiv';return}S.ctl=[S.me];S.redos=3;S.wk=15;S.res={};S.lu=autoLineup(15);S.step='lineup'}),
+again:()=>go(()=>{S=fresh()}),
+slot:(i,val)=>act(()=>{val=+val;if(val)S.lu=S.lu.map((x,k)=>k!==+i&&x===val?0:x);S.lu[+i]=val}),
+auto:()=>act(()=>S.lu=autoLineup(S.wk)),
+sim:()=>go(()=>{if(S.step==='lineup')playWeek();else{playRound();S.ch=chanceNow();if(S.round===2)S.step='final'}}),
+redo:()=>go(()=>{if(!S.redos)return;S.redos--;if(S.step==='wkres'){S.step='lineup'}else{S.salt=S.salt||[0,0,0,0];for(let i=S.round;i<4;i++)S.salt[i]++;BR=build(S.nseed);playRound();S.ch=chanceNow();if(S.round===2)S.step='final'}}),
+nextwk:()=>go(()=>{if(S.wk<17){S.wk++;S.lu=autoLineup(S.wk);S.step='lineup'}else{S.seeds=standings(17).slice(0,6).map(x=>x.id);S.step='seeds'}}),
+back:()=>go(()=>startRound(S.round)),
+spec:()=>go(()=>{S.spec=true;S.ctl=[];S.seeds=standings(17).slice(0,6).map(x=>x.id);startRound(0)}),
+field:()=>go(()=>startRound(0)),
+r1:()=>go(()=>startRound(0)),
+keep:v=>act(()=>{v=+v;S.sel=S.sel.includes(v)?S.sel.filter(x=>x!==v):[...S.sel,v]}),
+knone:()=>act(()=>S.sel=[]),
+kdone:()=>go(()=>{setKeep(S.kq.shift(),S.sel);nextKeeper()}),
+pick:v=>act(()=>{pick(S.rteams[S.ptr],P[+v]);runCpu()}),
+one:()=>act(()=>{const t=S.rteams[S.ptr];while(!full(t)){const l=pool(),p=best(t,l,repl(l));if(!p)break;S.ros[t].push(p.id);S.log.push([t,p.id])}S.ptr=(S.ptr+1)%S.rteams.length;runCpu()}),
+rest:()=>go(()=>runCpu(true)),
+undo:()=>act(()=>{while(S.log.length){const [t,i]=S.log.pop();S.ros[t]=S.ros[t].filter(x=>x!==i);if(S.ctl.includes(t)){S.ptr=S.rteams.indexOf(t);break}}}),
+f:v=>{F=v;render()},
+next:()=>go(()=>{S.ch=null;if(S.round===0)startRound(1);else if(S.round===1){S.finalists=byTwo().slice(0,2).sort((a,b)=>S.seeds.indexOf(a)-S.seeds.indexOf(b));startRound(2)}else S.step='final'}),
+copy:()=>{const t=$('textarea');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){}}
+};
+const NAMES={pick:'Choose your champion',stiv:'Game over',seeds:'Final standings',field:'NFL playoff picture',final:'Champion'};
+function render(){
+ if(!S.nseed)S.nseed=fresh().nseed;
+ if(!BR||BR.seed!==S.nseed||BR.salt!==JSON.stringify(S.salt||[]))BR=build(S.nseed);
+ $('#crumb').textContent=NAMES[S.step]||(['lineup','wkres'].includes(S.step)?'Regular season · Week '+S.wk:RN[S.round]+' · '+{keep:'Keepers',draft:'Draft',nfl:'Game day',results:'Results'}[S.step]);
+ {const rb=$('#redo'),can=S.step==='wkres'||((S.step==='results'||S.step==='final')&&S.rteams.includes(S.me));rb.hidden=!S.me||['pick','stiv','keep','draft','nfl'].includes(S.step);rb.textContent='REDO ('+S.redos+' left)';rb.disabled=!can||!S.redos;rb.title=can?'Redo this one result':'Redo is available right after a result';rb.dataset.a='redo'}
+ $('#app').innerHTML=V[S.step]();logRun();if(S.step==='pick')loadStats()}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v)});
+document.addEventListener('change',e=>{const s=e.target.closest('select[data-a]');if(s)A[s.dataset.a](s.dataset.v,s.value)});
+$('#reset').onclick=()=>go(()=>{S=fresh()});
+try{render()}catch(e){S=fresh();save();render()}
+</script>
+</body>
+</html>
